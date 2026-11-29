@@ -1,0 +1,12 @@
+[Unit]
+Description=Apply the OpenRGB "startup" profile
+# Without software setting it, the keyboard falls back to its onboard
+# spectrum-cycle effect, and OpenRGB can't save to Razer onboard memory.
+ConditionPathExists=%h/.config/OpenRGB/startup.orp
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/openrgb --noautoconnect --profile startup
+
+[Install]
+WantedBy=default.target

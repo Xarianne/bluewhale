@@ -1,0 +1,6 @@
+# Notes: docs/justfiles.md
+
+default:
+    @just --list
+
+import '/usr/share/bluebuild/justfiles/60-custom.just'

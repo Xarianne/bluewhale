@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Restore the most recently focused minimized window to the workspace it came from.
+# Pairs with SUPER + SHIFT + Z in ~/.config/umbriel/keybinds.toml.
+set -euo pipefail
+
+count=$(umbriel windows --json | jq '[.[] | select(.scratchpad == "minimized")] | length')
+[ "$count" -gt 0 ] || exit 0
+
+# Restoring only works on a shown scratchpad window. On a hidden scratchpad this shows
+# just its most recently focused window, and restoring that one hides the scratchpad again.
+umbriel msg scratchpad-window-show-next minimized >/dev/null
+umbriel msg window-restore-from-scratchpad minimized >/dev/null

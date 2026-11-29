@@ -1,0 +1,75 @@
+# yaml-language-server: $schema=https://schema.blue-build.org/recipe-v1.json
+name: bluewhale-hyprland
+description: My personal OS image with Hyprland + DankMaterialShell. Not meant for distribution.
+
+base-image: quay.io/fedora-ostree-desktops/base-atomic # switching to Universal Blue: docs/ublue-base.md
+image-version: 45
+
+modules:
+- type: files
+  files:
+    - source: system
+      destination: /
+
+- type: justfiles # Notes: docs/justfiles.md
+
+- from-file: packages/rpm-fusion.yml
+- from-file: packages/packages.yml
+- from-file: packages/flatpaks.yml
+- from-file: packages/vivaldi.yml
+- from-file: modules/dms-plugins.yml
+
+- type: claude-desktop
+  source: local
+
+- type: gschema-overrides
+
+- type: os-release
+  properties:
+    # Display name only: ID and VERSION_ID stay Fedora's (dnf, Terra and bootc rely on them).
+    # The version is a copy of image-version; update both together.
+    NAME: Bluewhale
+    PRETTY_NAME: Bluewhale 45 (Hyprland)
+
+- type: script
+  snippets:
+    # dux-greeter's install script writes /etc/pam.d/greetd when it finds none there,
+    # missing greetd's config in /usr/lib/pam.d. Its copy lacks pam_oo7, so the
+    # keyring never unlocks at login. Removing it falls back to greetd's own.
+    - rm -f /etc/pam.d/greetd
+
+- type: brew
+  direct-pull: true
+  nofile-limits: true
+  brew-analytics: true
+
+- type: systemd
+  system:
+    enabled:
+      - rpm-ostreed-automatic.timer
+      - input-remapper.service
+      - lactd.service
+      - greetd.service
+  user:
+    enabled:
+      - openrgb-profile.service
+      - dms.service
+      - oo7-daemon.service # base-atomic has no preset enabling it; the keyring never starts otherwise
+    masked:
+      # gvfs pulls it in and it sets SSH_AUTH_SOCK, but it has no passphrase prompter
+      # under Hyprland, so ssh fails instead of asking in the terminal
+      - gcr-ssh-agent.socket
+
+- type: kargs
+  arch: x86_64
+  kargs:
+      - amdgpu.ppfeaturemask=0xffffffff # AMD overclocking
+
+# Regenerated generically (--no-hostonly) so it includes the tpm2-tss dracut module that
+# LUKS TPM2 auto-unlock needs; the base's initramfs is built host-only in a container
+# without TPM or LUKS, so it leaves that out.
+- type: initramfs
+
+# Writes the policy that makes rpm-ostree/bootc check this image's signature against cosign.pub.
+# The build signs on push with the matching cosign.key.
+- type: signing

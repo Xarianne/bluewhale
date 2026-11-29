@@ -1,0 +1,146 @@
+---
+# yaml-language-server: $schema=https://schema.blue-build.org/recipe-v1.json
+modules:
+- type: dnf
+  repos:
+    cleanup: true
+    copr:
+      - xariann/tools
+  install:
+    packages:
+      - timer-manager
+
+- type: dnf
+  install:
+    packages:
+      # Gaming
+      - input-remapper
+      # Hardware
+      - openrgb
+      # Everything else
+      - bat
+      - distrobox # DistroShelf uses it when set to "host"; also found by topgrade's built-in step
+      - eza
+      - fastfetch
+      - fish
+      - fuse-libs # Needed for some appimages
+      - fzf
+      - gh
+      - gum
+      - just
+      - libva-utils # vainfo, for `just verify-rpm-fusion`
+      - trash-cli
+      - yt-dlp
+      - zoxide
+
+# distrobox 1.8.2.5 can't create or clone containers with podman 6.2: it greps
+# `podman info` for "runc", which matches crun's feature list, then builds
+# ":ro:rslave" mounts that podman rejects. Apply upstream's two fixes from 1.8.2.6
+# (89luca89/distrobox PRs 2256 and 2086). Skips itself once Fedora ships the fix;
+# remove this module then.
+- type: script
+  snippets:
+    - |
+      f=/usr/bin/distrobox-create
+      if grep -q 'info 2> /dev/null | grep -q runc' "$f"; then
+        sed -i "s#info 2> /dev/null | grep -q runc#info --format '{{.Host.OCIRuntime.Name}}' 2> /dev/null | grep -q runc#" "$f"
+        sed -i 's#:ro\${rslave}#:ro,rslave#' "$f"
+        grep -q 'OCIRuntime.Name' "$f" && grep -q ':ro,rslave' "$f" || { echo "distrobox-create patch failed" >&2; exit 1; }
+        echo "Patched distrobox-create runc detection and ro mounts"
+      else
+        echo "distrobox-create already fixed; remove the patch module from packages.yml"
+      fi
+
+- type: dnf
+  repos:
+    cleanup: true
+    keys:
+      - https://repos.fyralabs.com/terra%OS_VERSION%/key.asc
+    files:
+      - https://raw.githubusercontent.com/terrapkg/subatomic-repos/main/terra.repo
+  install:
+    packages:
+      - faugus-launcher
+      - fresh
+      - ghostty
+      - lact # GPU control; daemon enabled in the main recipe
+      - steam
+      - starship
+      - superfile
+      - topgrade
+      # Wayland compositor, installed beside Hyprland to try out. Pulls in its portal
+      # (xdg-desktop-portal-umbriel-nightly) and xwayland-satellite.
+      - umbriel-nightly
+
+# Desktop plumbing that base-atomic lacks and a full desktop would bring in.
+- type: dnf
+  install:
+    packages:
+      - polkit
+      # Secret Service (Fedora's default keyring). greetd's PAM stack already loads
+      # pam_oo7.so, which unlocks the keyring with the login password.
+      - oo7-daemon
+      - pam_oo7
+      - oo7-portal # Secret portal for flatpaks
+      - upower
+      - accountsservice
+      - xdg-user-dirs
+      - xdg-desktop-portal-gtk # file pickers and settings for GTK/GNOME apps
+      - gvfs # lets the file manager see disk and network mounts
+      - gnome-disk-utility
+      - gnome-text-editor
+      - adw-gtk3-theme # base theme DMS's "Apply GTK colors" builds on
+      # Used by the Hyprland config in files/system/etc/skel
+      - breeze-cursor-theme
+      - xdg-terminal-exec
+      - jq # the minimize scripts in files/system/etc/skel/.local/bin
+      - libnotify # notify-send, for the minimize pickers
+      - fuse # needed for some appimages
+      # DMS doctor "optional features":
+      - power-profiles-daemon
+      - cups-pk-helper # authenticated printer management from DMS
+      - qt6-qtimageformats # WebP/TIFF/GIF/JP2/ICNS for wallpapers & notification images
+      - kf6-kimageformats # AVIF/HEIF/JXL/EXR image formats
+
+- type: dnf
+  repos:
+    cleanup: true
+    copr:
+      - lionheartp/Hyprland
+  install:
+    packages:
+      - hyprland
+      - hyprland-guiutils
+      - hyprpicker
+      - xdg-desktop-portal-hyprland
+    # Weak deps of hyprland that this setup doesn't use: ghostty is the terminal,
+    # the DMS launcher replaces wofi, DMS's own IPC handles brightness and media keys,
+    # and greetd starts Hyprland directly rather than through uwsm.
+    exclude:
+      - kitty
+      - wofi
+      - brightnessctl
+      - playerctl
+      - hyprland-uwsm
+      - uwsm
+
+- type: dnf
+  repos:
+    cleanup: true
+    copr:
+      - duxlabs/dux-repo
+      - duxlabs/dms
+  install:
+    packages:
+      - dms
+      - dux-greeter # runs under greetd, configured in files/system/etc/greetd
+      - greetd
+      - quickshell
+      - matugen
+      - dux-gop
+      - dux-search
+      - cava
+      - dux-files
+      - dux-calendar
+      - qt6-qtmultimedia
+      - qt6ct-kde # DMS's "Apply Qt colors" needs this qt6ct build

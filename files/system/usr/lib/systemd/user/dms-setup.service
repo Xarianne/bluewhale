@@ -1,0 +1,30 @@
+# Give a user the image's Hyprland/DMS config on their first login, if they
+# don't have a DMS config yet. The logic and its guard are in
+# /usr/libexec/bluewhale/dms-first-login.
+#
+# This is a *user* unit: it runs under systemd --user, which only exists for
+# logged-in users, so every user gets it automatically via the symlink
+# etc/systemd/user/default.target.wants/dms-setup.service (presets are NOT
+# re-applied to managers that already exist).
+#
+# If the image has no config in /etc/skel, the script falls back to
+# 'dms setup headless'. That is blocked by default on immutable systems (dms's
+# immutable policy); /etc/dms/cli-policy.json sets immutable_system=false so it
+# can run as the user.
+
+[Unit]
+Description=Give the user the image's Hyprland/DMS config (first login only)
+Documentation=https://danklinux.com/docs/dankmaterialshell/installation
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/bluewhale/dms-first-login
+
+# Ghostty on Linux ignores system-wide config (XDG_CONFIG_DIRS is not read;
+# /etc/ghostty is macOS-only), and DMS's ghostty template has no `command`
+# line and no include mechanism. So the image's default shell is appended
+# to the user config after the config is in place (idempotent via grep guard).
+ExecStartPost=/bin/sh -c 'grep -q "^command =" %h/.config/ghostty/config 2>/dev/null || printf "\n# Default shell (shipped by the image; Ghostty ignores system-wide config)\ncommand = /usr/bin/fish\n" >> %h/.config/ghostty/config'
+
+[Install]
+WantedBy=default.target

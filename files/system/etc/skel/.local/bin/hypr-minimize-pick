@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Pick a minimized Hyprland window in the DMS launcher and restore it.
+# Pairs with ~/.config/hypr/minimize.lua (SUPER + ALT + Z).
+set -euo pipefail
+
+mapfile -t addrs < <(hyprctl -j clients | jq -r '.[] | select(.workspace.name == "special:minimized") | .address')
+
+if [ ${#addrs[@]} -eq 0 ]; then
+	notify-send -a Hyprland -t 2000 "No minimized windows"
+	exit 0
+fi
+
+choice=$(hyprctl -j clients |
+	jq -r '[.[] | select(.workspace.name == "special:minimized")] | to_entries[] |
+		"\(.key + 1). \(.value.title)  —  \(.value.class)"' |
+	dms dmenu -p "Restore:") || exit 0
+
+n=${choice%%.*}
+addr=${addrs[$((n - 1))]}
+hyprctl eval "minimize.restore('$addr')" >/dev/null

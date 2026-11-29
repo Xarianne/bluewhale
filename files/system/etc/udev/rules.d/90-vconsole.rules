@@ -1,0 +1,7 @@
+# Replaces /usr/lib/udev/rules.d/90-vconsole.rules, which restarts
+# systemd-vconsole-setup whenever a console is registered. fbcon takes over
+# the console during the first login after boot, so that restart races logind
+# setting tty1's keyboard to K_OFF. When loadkeys runs last, it puts back the
+# old K_UNICODE mode and tty1 reads the keyboard for the whole session: Ctrl+C
+# then interrupts the session launcher (a logout) and Alt+Left switches to
+# tty6. The keymap and font are still set at boot.

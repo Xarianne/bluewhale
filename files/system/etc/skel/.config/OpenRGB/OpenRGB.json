@@ -1,0 +1,61 @@
+{
+    "Gigabyte RGB Fusion 2 USB": {
+        "Calibration": {
+            "Data": {
+                "HDR_D_LED1": "GRB",
+                "HDR_D_LED2": "GRB",
+                "HDR_D_LED3": "OFF",
+                "HDR_D_LED4": "OFF",
+                "Mainboard": "BGR",
+                "Spare0": "BGR",
+                "Spare1": "OFF",
+                "Spare2": "OFF",
+                "Spare3": "OFF"
+            },
+            "Enabled": false
+        },
+        "CustomLayout": {
+            "Data": {
+                "GENERIC LAYOUT": [
+                    {
+                        "header": "LED6",
+                        "leds_max": 1024,
+                        "leds_min": 0,
+                        "name": "Digital LED 1"
+                    },
+                    {
+                        "header": "LED7",
+                        "leds_max": 1024,
+                        "leds_min": 0,
+                        "name": "Digital LED 2"
+                    },
+                    {
+                        "header": "LED1",
+                        "leds_max": 1,
+                        "leds_min": 1,
+                        "name": "Back I/O"
+                    },
+                    {
+                        "header": "LED4",
+                        "leds_max": 1,
+                        "leds_min": 1,
+                        "name": "PCIe"
+                    },
+                    {
+                        "header": "LED2",
+                        "leds_max": 1,
+                        "leds_min": 1,
+                        "name": "CPU Header"
+                    },
+                    {
+                        "header": "LED5",
+                        "leds_max": 1,
+                        "leds_min": 1,
+                        "name": "12V RGB Strip"
+                    }
+                ]
+            },
+            "Enabled": true
+        }
+    }
+}

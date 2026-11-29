@@ -1,0 +1,40 @@
+{
+  "dankActions": {
+    "enabled": true,
+    "variants": [
+      {
+        "icon": "cleaning_services",
+        "displayText": "",
+        "displayCommand": "",
+        "clickCommand": "xdg-terminal-exec sh -c 'cd ~ && just clean; echo; read -p \"Done, press Enter to close\" _'",
+        "middleClickCommand": "",
+        "rightClickCommand": "",
+        "updateInterval": 0,
+        "showIcon": true,
+        "showText": true,
+        "visibilityCommand": "",
+        "visibilityInterval": 0,
+        "id": "variant_1791479205139",
+        "name": "Clean up"
+      },
+      {
+        "icon": "minimize",
+        "displayText": "",
+        "displayCommand": "/home/xariann/.local/bin/minimized-windows count",
+        "clickCommand": "/home/xariann/.local/bin/minimized-windows pick",
+        "middleClickCommand": "/home/xariann/.local/bin/minimized-windows restore-last",
+        "rightClickCommand": "/home/xariann/.local/bin/minimized-windows toggle",
+        "updateInterval": 2,
+        "showIcon": true,
+        "showText": true,
+        "visibilityCommand": "",
+        "visibilityInterval": 0,
+        "id": "variant_minimized",
+        "name": "Minimized windows"
+      }
+    ]
+  },
+  "justPortal": {
+    "enabled": true
+  }
+}

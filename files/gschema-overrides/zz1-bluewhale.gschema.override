@@ -1,0 +1,5 @@
+# Image defaults; users can still change them (gsettings / DMS settings).
+# Flatpak apps get light/dark only from color-scheme, and DMS doesn't write it
+# until the mode is switched once.
+[org.gnome.desktop.interface]
+color-scheme='prefer-dark'

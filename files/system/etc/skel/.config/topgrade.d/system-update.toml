@@ -1,0 +1,12 @@
+# System update configuration for this immutable (bootc) host.
+
+[linux]
+bootc = true
+
+# Make the dnf step refresh repo metadata, so updates from
+# third-party repos (RPM Fusion, COPR) are seen immediately.
+dnf_arguments = "--refresh"
+
+[misc]
+nix_handler = "nh"
+disable = ["toolbx", "hyprpm", "nix", "home_manager", "antigravity", "antigravity_cli", "antigravity_ide", "dms_plugins"]

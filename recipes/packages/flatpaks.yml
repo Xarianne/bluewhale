@@ -1,0 +1,52 @@
+---
+# yaml-language-server: $schema=https://schema.blue-build.org/recipe-v1.json
+modules:
+
+- type: dnf
+  remove:
+    packages:
+      - fedora-flathub-remote
+      
+- type: default-flatpaks
+  configurations:
+  - notify: false
+    scope: system
+    install:
+    # Gaming
+    - com.vysp3r.ProtonPlus
+
+    # System Tools
+    - com.github.tchx84.Flatseal
+    - io.github.flattool.Warehouse
+    - org.gnome.Logs
+    - it.mijorus.gearlever
+    - org.gnome.World.PikaBackup
+    - io.github.kolunmi.Bazaar
+    - io.github.plrigaux.sysd-manager
+
+    # Utilities
+    - io.github.tobagin.keysmith
+    - org.localsend.localsend_app
+    - com.cassidyjames.butler
+    - net.codelogistics.webapps
+    - io.github.fabrialberio.pinapp
+    - com.ranfdev.DistroShelf
+    - io.podman_desktop.PodmanDesktop
+    - io.gitlab.adhami3310.Impression
+    - com.nextcloud.desktopclient.nextcloud
+    - dev.vencord.Vesktop
+    - com.obsproject.Studio
+    - md.obsidian.Obsidian
+    - org.gnome.Showtime
+    - org.gnome.Boxes
+    - com.yubico.yubioath
+
+    # GNOME utilities that a full desktop image would otherwise provide
+    - org.gnome.Calculator
+    - org.gnome.SimpleScan
+    - org.gnome.Loupe
+    - org.gnome.Papers
+    - org.gnome.FileRoller
+    - org.gnome.Decibels
+    - org.gnome.font-viewer
+    - be.alexandervanhee.gradia

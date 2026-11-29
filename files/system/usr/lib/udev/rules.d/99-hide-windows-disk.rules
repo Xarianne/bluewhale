@@ -1,0 +1,3 @@
+# Hide the Windows partitions on the Samsung 850 EVO from udisks (Dolphin, etc.).
+# Matched by serial rather than kernel name, since sdX ordering isn't stable.
+SUBSYSTEM=="block", ENV{ID_SERIAL_SHORT}=="S21JNXAG411310M", ENV{UDISKS_IGNORE}="1"

@@ -1,0 +1,11 @@
+# yaml-language-server: $schema=https://schema.blue-build.org/recipe-v1.json
+modules:
+
+# DMS plugins from the registry, installed as system plugins (DMS reads
+# /etc/xdg/quickshell/dms-plugins). Each build pulls the latest master, so the
+# image keeps them current. A user install (`dms plugins install`) in
+# ~/.config/dms/plugins takes precedence over these copies.
+- type: script
+  snippets:
+    # dankActions: the bar's "Clean up" and "Minimized windows" buttons (configured in skel's DMS settings)
+    - mkdir -p /etc/xdg/quickshell/dms-plugins && curl -fsSL https://github.com/duxlabs-dev/dux-plugins/archive/refs/heads/master.tar.gz | tar -xz -C /etc/xdg/quickshell/dms-plugins --strip-components=1 dux-plugins-master/DankActions

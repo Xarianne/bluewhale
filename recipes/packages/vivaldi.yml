@@ -1,0 +1,19 @@
+---
+# yaml-language-server: $schema=https://schema.blue-build.org/recipe-v1.json
+modules:
+- type: script
+  snippets:
+    # vivaldi-stable's %post writes its own repo file unless this says no,
+    # which would duplicate the repo the dnf module adds (and cleans up) below.
+    - mkdir -p /etc/default && echo 'repo_add_once="false"' > /etc/default/vivaldi
+
+- type: dnf
+  repos:
+    cleanup: true
+    keys:
+      - https://repo.vivaldi.com/archive/linux_signing_key.pub
+    files:
+      - https://repo.vivaldi.com/stable/vivaldi-fedora.repo
+  install:
+    packages:
+      - vivaldi-stable

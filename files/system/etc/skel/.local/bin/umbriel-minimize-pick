@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Pick a minimized Umbriel window in the DMS launcher and restore it.
+# Pairs with SUPER + ALT + Z in ~/.config/umbriel/keybinds.toml.
+set -euo pipefail
+
+windows=$(umbriel windows --json | jq -c '[.[] | select(.scratchpad == "minimized")]')
+
+if [ "$(jq length <<<"$windows")" -eq 0 ]; then
+	notify-send -a Umbriel -t 2000 "No minimized windows"
+	exit 0
+fi
+
+choice=$(jq -r 'to_entries[] | "\(.key + 1). \(.value.title)  —  \(.value.app_id)"' <<<"$windows" |
+	dms dmenu -p "Restore:") || exit 0
+
+n=${choice%%.*}
+id=$(jq -r --argjson i "$((n - 1))" '.[$i].id' <<<"$windows")
+
+# Restoring only works on a shown scratchpad window. Showing one window first, then
+# focusing the picked one, shows just that window; restoring it hides the scratchpad again.
+umbriel msg scratchpad-window-show-next minimized >/dev/null
+umbriel msg window-focus "$id" >/dev/null
+umbriel msg window-restore-from-scratchpad minimized >/dev/null

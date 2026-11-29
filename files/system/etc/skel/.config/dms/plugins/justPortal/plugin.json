@@ -1,0 +1,13 @@
+{
+    "id": "justPortal",
+    "name": "Just Portal",
+    "description": "Run the recipes from ~/justfile from the launcher, in Ghostty",
+    "version": "1.0.0",
+    "author": "xariann",
+    "icon": "terminal",
+    "type": "launcher",
+    "capabilities": ["command-execution"],
+    "component": "./JustPortal.qml",
+    "trigger": "j ",
+    "permissions": []
+}

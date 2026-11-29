@@ -1,0 +1,461 @@
+#!/usr/bin/env python3
+"""Check the repo against the mechanical rules in docs/building-conventions.md.
+
+Errors are rules that can be checked exactly; any error makes the exit status 1.
+Warnings are wording heuristics: they are printed but never change the exit status.
+
+  scripts/check-structure            check the working tree (tracked + untracked, not ignored)
+  scripts/check-structure --staged   check what is staged for the next commit
+"""
+
+import argparse
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+errors = []
+warnings = []
+
+
+def error(path, line, msg):
+    errors.append((path, line, msg))
+
+
+def warn(path, line, msg):
+    warnings.append((path, line, msg))
+
+
+def git(*args, cwd=None):
+    return subprocess.run(["git", *args], cwd=cwd, check=True,
+                          capture_output=True, text=True).stdout
+
+
+# ---------------------------------------------------------------- file set
+
+def collect_files(root, staged):
+    """Return the sorted list of repo-relative paths that make up the tree being checked."""
+    if staged:
+        out = git("ls-files", "-z", "--cached", cwd=root)
+    else:
+        out = git("ls-files", "-z", "--cached", "--others", "--exclude-standard", cwd=root)
+    paths = sorted({p for p in out.split("\0") if p})
+    return [p for p in paths if (root / p).is_file()]
+
+
+def read_text(path):
+    try:
+        data = path.read_bytes()
+    except OSError:
+        return None
+    if b"\0" in data:
+        return None
+    try:
+        return data.decode("utf-8")
+    except UnicodeDecodeError:
+        return None
+
+
+# ---------------------------------------------------------------- yaml helpers
+
+def is_comment_line(line):
+    return line.lstrip().startswith("#")
+
+
+def strip_yaml_comment(line):
+    """Drop a trailing ' # comment' (not inside quotes) from a YAML line."""
+    in_s = in_d = False
+    for i, c in enumerate(line):
+        if c == "'" and not in_d:
+            in_s = not in_s
+        elif c == '"' and not in_s:
+            in_d = not in_d
+        elif c == "#" and not in_s and not in_d and (i == 0 or line[i - 1] in " \t"):
+            return line[:i]
+    return line
+
+
+TYPE_RE = re.compile(r"^(\s*)-\s+type:\s*[\"']?([\w.-]+)[\"']?\s*$")
+FROM_FILE_RE = re.compile(r"^\s*(?:-\s+)?from-file:\s*[\"']?([^\"'\s]+)[\"']?\s*$")
+
+
+def module_blocks(lines):
+    """Yield (start_line_no, type, [(line_no, line), ...]) for each '- type:' entry."""
+    i = 0
+    n = len(lines)
+    while i < n:
+        m = TYPE_RE.match(strip_yaml_comment(lines[i]))
+        if not m:
+            i += 1
+            continue
+        dash_indent = len(m.group(1))
+        start = i
+        body = [(i + 1, lines[i])]
+        i += 1
+        while i < n:
+            raw = lines[i]
+            stripped = raw.strip()
+            if stripped and not stripped.startswith("#"):
+                indent = len(raw) - len(raw.lstrip())
+                if indent <= dash_indent:
+                    break
+            body.append((i + 1, raw))
+            i += 1
+        yield start + 1, m.group(2), body
+
+
+# ---------------------------------------------------------------- error checks
+
+def check_validate(root, recipes):
+    exe = shutil.which("bluebuild")
+    if not exe:
+        error("recipes/", 0, "bluebuild is not installed, so `bluebuild validate` could not run")
+        return
+    for r in recipes:
+        res = subprocess.run([exe, "validate", r], cwd=root, capture_output=True, text=True)
+        if res.returncode != 0:
+            lines = (res.stdout + res.stderr).rstrip().splitlines()
+            # Keep the final report; bluebuild prints retried fetch failures before it.
+            last = max((i for i, l in enumerate(lines) if l.lstrip().startswith("ERROR")), default=None)
+            lines = lines[last:] if last is not None else lines[-40:]
+            detail = "\n".join("    " + l for l in lines)
+            error(r, 0, "`bluebuild validate` failed:\n" + detail)
+
+
+def check_from_file(root, texts):
+    referenced = set()
+    for path, text in texts.items():
+        if not (path.startswith("recipes/") and path.endswith((".yml", ".yaml"))):
+            continue
+        for no, line in enumerate(text.splitlines(), 1):
+            if is_comment_line(line):
+                continue
+            m = FROM_FILE_RE.match(strip_yaml_comment(line))
+            if not m:
+                continue
+            target = os.path.normpath(os.path.join("recipes", m.group(1)))
+            referenced.add(target)
+            if not (root / target).is_file():
+                error(path, no, f"from-file target {m.group(1)} does not exist ({target})")
+    return referenced
+
+
+def check_module_files_referenced(files, referenced):
+    for f in files:
+        if f.startswith(("recipes/packages/", "recipes/modules/")) and f not in referenced:
+            error(f, 0, "not pulled in by any `from-file:` in recipes/")
+
+
+def check_scripts_referenced(files, texts):
+    scripts = [f for f in files
+               if f.startswith("files/scripts/") and os.path.basename(f) != ".gitkeep"]
+    if not scripts:
+        return
+    listed = set()
+    item_re = re.compile(r"^\s*-\s+[\"']?([^\"'\s]+)[\"']?\s*$")
+    for path, text in texts.items():
+        if not (path.startswith("recipes/") and path.endswith((".yml", ".yaml"))):
+            continue
+        for line in text.splitlines():
+            if is_comment_line(line):
+                continue
+            m = item_re.match(strip_yaml_comment(line))
+            if m:
+                listed.add(m.group(1))
+    for s in scripts:
+        if s[len("files/scripts/"):] not in listed:
+            error(s, 0, "script is not referenced from any recipe, so it never runs")
+
+
+def check_local_modules(root, files, texts):
+    local_dirs = sorted({f.split("/")[1] for f in files
+                         if f.startswith("modules/") and f.count("/") >= 2})
+    used_local = {}
+    for path, text in texts.items():
+        if not (path.startswith("recipes/") and path.endswith((".yml", ".yaml"))):
+            continue
+        lines = text.splitlines()
+        for start, mtype, body in module_blocks(lines):
+            is_local = any(re.match(r"^\s*source:\s*[\"']?local[\"']?\s*$", strip_yaml_comment(l))
+                           for _, l in body)
+            if is_local:
+                used_local.setdefault(mtype, (path, start))
+                if mtype not in local_dirs:
+                    error(path, start, f"`type: {mtype}` has `source: local` but modules/{mtype}/ does not exist")
+            elif mtype in local_dirs:
+                error(path, start, f"`type: {mtype}` is a local module (modules/{mtype}/) but has no `source: local`")
+    for d in local_dirs:
+        if d not in used_local:
+            error(f"modules/{d}/", 0, f"local module is not used by any recipe with `type: {d}` and `source: local`")
+
+
+NOTES_RE = re.compile(r"Notes:\s*(docs/[\w.-]+\.md)")
+BARE_DOC_RE = re.compile(r"(?<![\w./-])(docs/[\w.-]+\.md)\b")
+VENDOR_PREFIXES = ("files/system/etc/skel/",)
+
+
+def check_doc_pointers(root, texts):
+    for path, text in texts.items():
+        vendor = path.startswith(VENDOR_PREFIXES)
+        for no, line in enumerate(text.splitlines(), 1):
+            seen = set()
+            for m in NOTES_RE.finditer(line):
+                seen.add(m.group(1))
+                if not (root / m.group(1)).is_file():
+                    error(path, no, f"`Notes: {m.group(1)}` points to a doc that does not exist")
+            if vendor:
+                continue
+            for m in BARE_DOC_RE.finditer(line):
+                if m.group(1) in seen:
+                    continue
+                if not (root / m.group(1)).is_file():
+                    error(path, no, f"points to {m.group(1)}, which does not exist")
+
+
+def check_docs_referenced(files, texts):
+    docs = [f for f in files if re.fullmatch(r"docs/[^/]+\.md", f)]
+    for d in docs:
+        name = d[len("docs/"):]
+        full = re.compile(r"(?<![\w./-])" + re.escape(d) + r"\b")
+        rel = re.compile(r"\]\((?:\./)?" + re.escape(name) + r"(?:#[^)]*)?\)")
+        found = False
+        for path, text in texts.items():
+            if path == d:
+                continue
+            if full.search(text) or (path.startswith("docs/") and rel.search(text)):
+                found = True
+                break
+        if not found:
+            error(d, 0, "no file in the repo points to this doc")
+
+
+def check_tracked(root, staged, recipes, texts):
+    index = set(p for p in git("ls-files", "-z", "--cached", cwd=REPO).split("\0") if p)
+
+    if "Containerfile" in index:
+        error("Containerfile", 0, "is tracked; it is generated by the build (git rm --cached Containerfile)")
+
+    if "cosign.pub" not in index:
+        error("cosign.pub", 0, "is not tracked; the image's signature can't be checked without it")
+    elif not (root / "cosign.pub").is_file():
+        error("cosign.pub", 0, "is tracked but missing from the working tree")
+
+    for key in ("cosign.key", "cosign.private"):
+        if key in index:
+            error(key, 0, f"the private key is tracked; unstage it with: git rm --cached {key}")
+
+    if not recipes:
+        error("recipes/", 0, "no recipe found in recipes/")
+    sign_re = re.compile(r"^\s*-\s+type:\s*[\"']?signing[\"']?\s*$")
+    for r in recipes:
+        if not any(sign_re.match(strip_yaml_comment(l))
+                   for l in texts.get(r, "").splitlines() if not is_comment_line(l)):
+            error(r, 0, "has no `- type: signing` module")
+
+
+# ---------------------------------------------------------------- warnings
+
+HASH_EXTS = {".yml", ".yaml", ".sh", ".bash", ".fish", ".conf", ".toml", ".just", ".spec",
+             ".service", ".timer", ".socket", ".target", ".rules", ".tmpl", ".override",
+             ".repo", ".ini", ".list", ".env"}
+SLASH_EXTS = {".js", ".ts", ".jsonc", ".qml", ".c", ".h"}
+DASH_EXTS = {".lua"}
+HASH_NAMES = {"justfile", "Justfile", "config", ".gitignore"}
+
+
+def comment_style(path, text):
+    p = Path(path)
+    if p.suffix in HASH_EXTS or p.name in HASH_NAMES:
+        return "#"
+    if p.suffix in SLASH_EXTS:
+        return "//"
+    if p.suffix in DASH_EXTS:
+        return "--"
+    if text.startswith("#!"):
+        return "#"
+    return None
+
+
+def comments_of(path, text):
+    """Yield (line_no, comment_text) for each comment in a source file."""
+    style = comment_style(path, text)
+    if style is None:
+        return
+    first = True
+    for no, line in enumerate(text.splitlines(), 1):
+        if first and line.startswith("#!"):
+            first = False
+            continue
+        first = False
+        s = line.lstrip()
+        if s.startswith(style):
+            yield no, s[len(style):]
+            continue
+        if style == "#":
+            rest = line[len(strip_yaml_comment(line)):]
+            if rest.startswith("#"):
+                yield no, rest[1:]
+        else:
+            idx = line.find(" " + style + " ")
+            if idx >= 0:
+                yield no, line[idx + len(style) + 2:]
+
+
+def prose_of_markdown(text):
+    """Yield (line_no, text) for markdown prose, skipping fenced code blocks."""
+    fenced = False
+    for no, line in enumerate(text.splitlines(), 1):
+        if re.match(r"^\s*(```|~~~)", line):
+            fenced = not fenced
+            continue
+        if not fenced:
+            yield no, line
+
+
+def scrub(s):
+    """Remove inline code and quoted examples, which name things rather than state them."""
+    s = re.sub(r"`[^`]*`", "", s)
+    s = re.sub(r"\"[^\"]*\"", "", s)
+    s = re.sub(r"https?://\S+", "", s)
+    return s
+
+
+MONTHS = r"(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*"
+VERSION_DATE_RES = [
+    (re.compile(r"\bas of\b", re.I), "version/date wording"),
+    (re.compile(r"\bsince\s+(?:v?\d|last\b|yesterday\b|today\b|" + MONTHS + r"\b|[\w.-]+\s+v?\d)", re.I),
+     "version/date wording"),
+    (re.compile(r"\b(?:last|this|next)\s+(?:week|month|year)\b|\brecently\b|\byesterday\b", re.I),
+     "version/date wording"),
+    (re.compile(r"(?<![\w.])v?\d+\.\d+\.\d+(?:\.\d+)?(?![\w.]*\w)"), "specific version"),
+    (re.compile(r"\b[A-Za-z][\w-]*\s+v?\d+\.\d+\b(?!\.\d)"), "specific version"),
+    (re.compile(r"\b(?:19|20)\d{2}-\d{2}(?:-\d{2})?\b"), "date"),
+    (re.compile(r"\b" + MONTHS + r"\.?\s+(?:\d{1,2},?\s+)?(?:19|20)\d{2}\b", re.I), "date"),
+]
+HOSTING_RE = re.compile(
+    r"(?<![\w./-])(forgejo|caddy|pi-?hole|runners?|optiplex|home ?server|homelab|self-hosted)(?![/\w-]|\.\w)",
+    re.I)
+
+
+def check_wording(texts):
+    for path, text in texts.items():
+        if path.startswith(VENDOR_PREFIXES):
+            continue
+        if path.endswith(".md"):
+            chunks = prose_of_markdown(text)
+            where = "doc"
+        else:
+            chunks = comments_of(path, text)
+            where = "comment"
+        for no, chunk in chunks:
+            s = scrub(chunk)
+            for rx, label in VERSION_DATE_RES:
+                m = rx.search(s)
+                if m:
+                    warn(path, no, f"{label} in {where}: {m.group(0).strip()!r} (fine only if the code depends on it)")
+                    break
+            m = HOSTING_RE.search(s)
+            if m:
+                warn(path, no, f"describes the server/hosting in {where}: {m.group(0)!r}")
+
+
+INSTALL_RES = [
+    re.compile(r"\b(?:dnf5?|yum|microdnf)\s+(?:-\S+\s+)*(?:install|reinstall|swap|copr|config-manager)\b"),
+    re.compile(r"\brpm-ostree\s+(?:-\S+\s+)*install\b"),
+    re.compile(r"\brpm\s+(?:-\S+\s+)*-(?:[a-zA-Z]*[iU][a-zA-Z]*|-install|-upgrade|-import)\b"),
+    re.compile(r"/etc/yum\.repos\.d\b|\.repo\b"),
+]
+
+
+def check_script_installs(files, texts):
+    def scan(path, no, line, ctx):
+        for rx in INSTALL_RES:
+            m = rx.search(line)
+            if m:
+                warn(path, no, f"{ctx} installs packages or adds a repo ({m.group(0)!r}); use the dnf module")
+                return
+
+    for path, text in texts.items():
+        if path.startswith("recipes/") and path.endswith((".yml", ".yaml")):
+            for _, mtype, body in module_blocks(text.splitlines()):
+                if mtype != "script":
+                    continue
+                for no, line in body:
+                    if not is_comment_line(line):
+                        scan(path, no, line, "`type: script` snippet")
+        elif path.startswith("files/scripts/"):
+            for no, line in enumerate(text.splitlines(), 1):
+                if not is_comment_line(line):
+                    scan(path, no, line, "script")
+
+
+# ---------------------------------------------------------------- main
+
+def run_checks(root, staged):
+    files = collect_files(root, staged)
+    texts = {}
+    for f in files:
+        t = read_text(root / f)
+        if t is not None:
+            texts[f] = t
+    recipes = [f for f in files if re.fullmatch(r"recipes/[^/]+\.ya?ml", f)]
+
+    check_validate(root, recipes)
+    referenced = check_from_file(root, texts)
+    check_module_files_referenced(files, referenced)
+    check_scripts_referenced(files, texts)
+    check_local_modules(root, files, texts)
+    check_doc_pointers(root, texts)
+    check_docs_referenced(files, texts)
+    check_tracked(root, staged, recipes, texts)
+
+    check_wording(texts)
+    check_script_installs(files, texts)
+
+
+def fmt(kind, path, line, msg):
+    loc = f"{path}:{line}" if line else path
+    return f"{kind}: {loc}: {msg}"
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--staged", action="store_true",
+                    help="check the staged tree (what the next commit contains) instead of the working tree")
+    args = ap.parse_args()
+
+    global REPO
+    try:
+        REPO = Path(git("rev-parse", "--show-toplevel").strip())
+    except (subprocess.CalledProcessError, FileNotFoundError):
+        print("check-structure: not inside a git repository", file=sys.stderr)
+        return 2
+
+    if args.staged:
+        # Inside a hook git may hand over a temporary index by a relative path.
+        if os.environ.get("GIT_INDEX_FILE"):
+            os.environ["GIT_INDEX_FILE"] = os.path.abspath(os.environ["GIT_INDEX_FILE"])
+        with tempfile.TemporaryDirectory(prefix="check-structure.") as tmp:
+            subprocess.run(["git", "checkout-index", "--all", f"--prefix={tmp}/"],
+                           cwd=REPO, check=True)
+            # git ls-files needs a repo; point it at the real index from the export.
+            os.environ["GIT_DIR"] = git("rev-parse", "--absolute-git-dir", cwd=REPO).strip()
+            os.environ["GIT_WORK_TREE"] = tmp
+            run_checks(Path(tmp), staged=True)
+    else:
+        run_checks(REPO, staged=False)
+
+    for p, l, m in sorted(errors, key=lambda e: (e[0], e[1])):
+        print(fmt("error", p, l, m))
+    for p, l, m in sorted(warnings, key=lambda e: (e[0], e[1])):
+        print(fmt("warning", p, l, m))
+    print(f"check-structure: {len(errors)} error(s), {len(warnings)} warning(s)"
+          + (" [staged]" if args.staged else ""), file=sys.stderr)
+    return 1 if errors else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

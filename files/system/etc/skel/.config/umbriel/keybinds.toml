@@ -1,0 +1,190 @@
+# Keybinds matched to the Hyprland setup (~/.config/hypr/dms/binds.lua,
+# dms/binds-user.lua and minimize.lua). Defining [keybinds] replaces Umbriel's
+# built-in set, so only these binds are active.
+# Syntax: https://docs.noctalia.dev/umbriel/keybinds/
+# Actions: https://docs.noctalia.dev/umbriel/actions/
+#
+# Built in, so not listed: Mod+left-drag moves a window, Mod+right-drag resizes
+# it, and a three-finger swipe switches workspaces.
+#
+# No Umbriel equivalent, so left out:
+#   Alt+Print            DMS window screenshots don't support Umbriel
+#   Ctrl+Shift+R         DMS workspace rename doesn't support Umbriel
+#   Mod+[ / Mod+]        Hyprland dwindle preselect
+
+# Minimized windows live in this scratchpad (see the Minimize section below).
+[[scratchpad]]
+name = "minimized"
+
+[keybinds]
+
+# === Application Launchers ===
+"Mod+T" = { action = "spawn xdg-terminal-exec", repeat = false }
+"Mod+D" = { action = "spawn dfiles open", repeat = false }
+"Mod+B" = { action = "spawn dms ipc call defaultApp browser", repeat = false }
+"Mod+Space" = { action = "spawn dms ipc call spotlight toggle", repeat = false }
+"Alt+Space" = { action = "spawn dms ipc call spotlight-bar toggle", repeat = false }
+"Mod+V" = { action = "spawn dms ipc call clipboard toggle", repeat = false }
+"Mod+M" = { action = "spawn dms ipc call processlist focusOrToggle", repeat = false }
+"Mod+Comma" = { action = "spawn dms ipc call settings focusOrToggle", repeat = false }
+"Mod+N" = { action = "spawn dms ipc call notifications toggle", repeat = false }
+"Mod+Shift+N" = { action = "spawn dms ipc call notepad toggle", repeat = false }
+"Mod+Y" = { action = "spawn dms ipc call dash toggle wallpaper", repeat = false }
+"Mod+Tab" = { action = "overview-toggle", repeat = false }
+"Mod+O" = { action = "overview-toggle", repeat = false }
+"Mod+X" = { action = "spawn dms ipc call powermenu toggle", repeat = false }
+
+# === Cheat sheet ===
+# DMS's cheat sheet can't read Umbriel binds; Umbriel's own lists these.
+"Mod+Shift+Slash" = { action = "cheatsheet-toggle", repeat = false }
+
+# === Security ===
+"Mod+Alt+L" = { action = "spawn dms ipc call lock lock", repeat = false }
+"Mod+Shift+E" = { action = "session-quit skip-confirmation", repeat = false }
+"Ctrl+Alt+Delete" = { action = "spawn dms ipc call processlist focusOrToggle", repeat = false }
+# Not in Hyprland: games can take over all shortcuts, and this hands them back.
+"Mod+Shift+Escape" = { action = "shortcuts-inhibit-toggle", allow_when_inhibited = true, repeat = false }
+
+# === Audio Controls ===
+"XF86AudioRaiseVolume" = { action = "spawn dms ipc call audio increment 3", allow_when_locked = true }
+"XF86AudioLowerVolume" = { action = "spawn dms ipc call audio decrement 3", allow_when_locked = true }
+"XF86AudioMute" = { action = "spawn dms ipc call audio mute", allow_when_locked = true, repeat = false }
+"XF86AudioMicMute" = { action = "spawn dms ipc call audio micmute", allow_when_locked = true, repeat = false }
+"XF86AudioPause" = { action = "spawn dms ipc call mpris playPause", allow_when_locked = true, repeat = false }
+"XF86AudioPlay" = { action = "spawn dms ipc call mpris playPause", allow_when_locked = true, repeat = false }
+"XF86AudioPrev" = { action = "spawn dms ipc call mpris previous", allow_when_locked = true, repeat = false }
+"XF86AudioNext" = { action = "spawn dms ipc call mpris next", allow_when_locked = true, repeat = false }
+"Ctrl+XF86AudioRaiseVolume" = { action = "spawn dms ipc call mpris increment 3", allow_when_locked = true }
+"Ctrl+XF86AudioLowerVolume" = { action = "spawn dms ipc call mpris decrement 3", allow_when_locked = true }
+
+# === Brightness Controls ===
+"XF86MonBrightnessUp" = { action = "spawn dms ipc call brightness increment 5 \"\"", allow_when_locked = true }
+"XF86MonBrightnessDown" = { action = "spawn dms ipc call brightness decrement 5 \"\"", allow_when_locked = true }
+
+# === Window Management ===
+"Mod+Q" = { action = "window-close", repeat = false }
+"Mod+F" = { action = "window-toggle-maximize", repeat = false }
+"Mod+Shift+F" = { action = "window-toggle-fullscreen", repeat = false }
+"Mod+Shift+T" = { action = "window-toggle-floating", repeat = false }
+"Mod+W" = { action = "column-toggle-tabbed", repeat = false }
+"Mod+Shift+W" = { action = "spawn dms ipc call window-rules toggle", repeat = false }
+
+# === Focus Navigation ===
+"Mod+Left" = "window-focus-left"
+"Mod+Down" = "window-focus-down"
+"Mod+Up" = "window-focus-up"
+"Mod+Right" = "window-focus-right"
+"Mod+H" = "window-focus-left"
+"Mod+J" = "window-focus-down"
+"Mod+K" = "window-focus-up"
+"Mod+L" = "window-focus-right"
+
+# === Window Movement ===
+"Mod+Shift+Left" = "window-move-left"
+"Mod+Shift+Down" = "window-move-down"
+"Mod+Shift+Up" = "window-move-up"
+"Mod+Shift+Right" = "window-move-right"
+"Mod+Shift+H" = "window-move-left"
+"Mod+Shift+J" = "window-move-down"
+"Mod+Shift+K" = "window-move-up"
+"Mod+Shift+L" = "window-move-right"
+
+# === Column Navigation ===
+"Mod+Home" = "column-focus-first"
+"Mod+End" = "column-focus-last"
+
+# === Monitor Navigation ===
+"Mod+Ctrl+Left" = "output-focus-left"
+"Mod+Ctrl+Right" = "output-focus-right"
+"Mod+Ctrl+H" = "output-focus-left"
+"Mod+Ctrl+J" = "output-focus-down"
+"Mod+Ctrl+K" = "output-focus-up"
+"Mod+Ctrl+L" = "output-focus-right"
+"Alt+Left" = "output-focus-left"
+"Alt+Right" = "output-focus-right"
+
+# === Move to Monitor ===
+"Mod+Shift+Ctrl+Left" = "window-move-to-output-left"
+"Mod+Shift+Ctrl+Down" = "window-move-to-output-down"
+"Mod+Shift+Ctrl+Up" = "window-move-to-output-up"
+"Mod+Shift+Ctrl+Right" = "window-move-to-output-right"
+"Mod+Shift+Ctrl+H" = "window-move-to-output-left"
+"Mod+Shift+Ctrl+J" = "window-move-to-output-down"
+"Mod+Shift+Ctrl+K" = "window-move-to-output-up"
+"Mod+Shift+Ctrl+L" = "window-move-to-output-right"
+"Alt+Shift+Left" = "window-move-to-output-left"
+"Alt+Shift+Right" = "window-move-to-output-right"
+
+# === Workspace Navigation ===
+"Mod+Page_Down" = "workspace-next"
+"Mod+Page_Up" = "workspace-previous"
+"Mod+U" = "workspace-next"
+"Mod+I" = "workspace-previous"
+"Mod+Ctrl+Down" = "window-move-to-workspace-next"
+"Mod+Ctrl+Up" = "window-move-to-workspace-previous"
+"Mod+Ctrl+U" = "window-move-to-workspace-next"
+"Mod+Ctrl+I" = "window-move-to-workspace-previous"
+
+# === Move Workspaces ===
+"Mod+Shift+Page_Down" = "window-move-to-workspace-next"
+"Mod+Shift+Page_Up" = "window-move-to-workspace-previous"
+"Mod+Shift+U" = "window-move-to-workspace-next"
+"Mod+Shift+I" = "window-move-to-workspace-previous"
+
+# === Mouse Wheel Navigation ===
+"Mod+WheelDown" = { action = "workspace-next", cooldown_ms = 150 }
+"Mod+WheelUp" = { action = "workspace-previous", cooldown_ms = 150 }
+"Mod+Ctrl+WheelDown" = { action = "window-move-to-workspace-next", cooldown_ms = 150 }
+"Mod+Ctrl+WheelUp" = { action = "window-move-to-workspace-previous", cooldown_ms = 150 }
+
+# === Numbered Workspaces ===
+"Mod+1" = "workspace-switch 1"
+"Mod+2" = "workspace-switch 2"
+"Mod+3" = "workspace-switch 3"
+"Mod+4" = "workspace-switch 4"
+"Mod+5" = "workspace-switch 5"
+"Mod+6" = "workspace-switch 6"
+"Mod+7" = "workspace-switch 7"
+"Mod+8" = "workspace-switch 8"
+"Mod+9" = "workspace-switch 9"
+
+# === Move to Numbered Workspaces ===
+"Mod+Shift+1" = "window-move-to-workspace 1"
+"Mod+Shift+2" = "window-move-to-workspace 2"
+"Mod+Shift+3" = "window-move-to-workspace 3"
+"Mod+Shift+4" = "window-move-to-workspace 4"
+"Mod+Shift+5" = "window-move-to-workspace 5"
+"Mod+Shift+6" = "window-move-to-workspace 6"
+"Mod+Shift+7" = "window-move-to-workspace 7"
+"Mod+Shift+8" = "window-move-to-workspace 8"
+"Mod+Shift+9" = "window-move-to-workspace 9"
+
+# === Sizing & Layout ===
+# Like Hyprland's togglesplit, this only does something in the dwindle layout.
+"Mod+R" = "layout-toggle-split"
+# Umbriel has no "set maximized", only a toggle.
+"Mod+Ctrl+F" = { action = "window-toggle-maximize", repeat = false }
+
+# === Manual Sizing ===
+# Hyprland resized by 100 px; Umbriel resizes by a fraction of the screen.
+"Mod+Minus" = "window-modify-primary-extent -0.05"
+"Mod+Equal" = "window-modify-primary-extent +0.05"
+"Mod+Shift+Minus" = "window-modify-secondary-extent -0.05"
+"Mod+Shift+Equal" = "window-modify-secondary-extent +0.05"
+
+# === Screenshots ===
+"Print" = { action = "spawn dms screenshot", repeat = false }
+"Ctrl+Print" = { action = "spawn dms screenshot full", repeat = false }
+
+# === Display Profiles ===
+"Mod+P" = { action = "spawn dms ipc outputs cycleProfile", repeat = false }
+
+# === System Controls ===
+# Umbriel only has dpms-off and dpms-on, so this picks one from the screens' power state.
+"Mod+Shift+P" = { action = '''spawn if umbriel outputs --json | jq -e 'any(.[]; .powered)' >/dev/null; then umbriel msg dpms-off; else umbriel msg dpms-on; fi''', repeat = false }
+
+# === Minimize ===
+"Mod+Z" = { action = "window-move-to-scratchpad minimized", repeat = false }
+"Mod+Shift+Z" = { action = "spawn umbriel-minimize-restore-last", repeat = false }
+"Mod+Alt+Z" = { action = "spawn umbriel-minimize-pick", repeat = false }
+"Mod+Ctrl+Z" = { action = "scratchpad-toggle minimized", repeat = false }

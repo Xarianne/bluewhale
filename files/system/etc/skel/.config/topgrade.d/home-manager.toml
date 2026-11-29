@@ -1,0 +1,6 @@
+# Topgrade's built-in home_manager step only uses nh when $NH_HOME_FLAKE is set,
+# and its config can't set env vars, so run nh against the flake directly.
+# -u updates flake.lock first; --ask shows the diff and asks before switching.
+# --no-nom: nix-output-monitor cannot parse Determinate Nix's log messages.
+# [commands]
+# "Home Manager (nh)" = "nh home switch -u --ask --no-nom ~/.config/home-manager"

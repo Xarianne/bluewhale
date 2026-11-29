@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# The DMS "Minimized windows" button's commands, for both Hyprland and Umbriel.
+#   minimized-windows count         number of minimized windows (the button's text)
+#   minimized-windows pick          pick one to restore (left click)
+#   minimized-windows restore-last  restore the last one (middle click)
+#   minimized-windows toggle        show/hide the minimized windows (right click)
+# Hyprland side: ~/.config/hypr/minimize.lua. Umbriel side: ~/.config/umbriel/keybinds.toml.
+set -euo pipefail
+
+# Decided by the running session, not by sockets: a logged-out session can leave its
+# runtime files behind.
+case "${XDG_CURRENT_DESKTOP:-}" in
+*[Uu]mbriel*) compositor=umbriel ;;
+*[Hh]yprland*) compositor=hyprland ;;
+*)
+	echo "minimized-windows: unsupported desktop '${XDG_CURRENT_DESKTOP:-}'" >&2
+	exit 1
+	;;
+esac
+
+case "$compositor:${1:-}" in
+hyprland:count) hyprctl -j workspaces | jq -r '[.[] | select(.name == "special:minimized") | .windows] | add // 0' ;;
+hyprland:pick) exec hypr-minimize-pick ;;
+hyprland:restore-last) hyprctl eval 'minimize.restore_last()' >/dev/null ;;
+hyprland:toggle) hyprctl eval 'hl.dispatch(hl.dsp.workspace.toggle_special("minimized"))' >/dev/null ;;
+umbriel:count) umbriel windows --json | jq '[.[] | select(.scratchpad == "minimized")] | length' ;;
+umbriel:pick) exec umbriel-minimize-pick ;;
+umbriel:restore-last) exec umbriel-minimize-restore-last ;;
+umbriel:toggle) umbriel msg scratchpad-toggle minimized >/dev/null ;;
+*)
+	echo "usage: minimized-windows count|pick|restore-last|toggle" >&2
+	exit 2
+	;;
+esac

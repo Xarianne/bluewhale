@@ -1,0 +1,96 @@
+# Window rules matched to the Hyprland setup (the hl.window_rule lines in
+# ~/.config/hypr/hyprland.lua and the DMS-managed ~/.config/hypr/dms/windowrules.lua).
+# Hyprland's "class" is Umbriel's app_id; X11 games keep their class as app_id.
+# Umbriel patterns match anywhere in the value, so exact titles are anchored.
+# Reference: https://docs.noctalia.dev/umbriel/window-rules/
+#
+# Not carried over:
+#   Firefox Picture-in-Picture float  config.toml's built-in rule already floats it
+#   DMS windows "opaque"              Umbriel has no equivalent setting
+#   workspace 3 on DP-2               Umbriel gives each monitor its own workspaces
+
+# === Layout ===
+# A window on its own fills the screen's width, like Hyprland's
+# fullscreen_on_one_column. Once a second tiled window arrives both drop back to
+# the half width from [layout.scrolling] in config.toml, and later windows open
+# beside them.
+[[window_rule]]
+match.is_alone = true
+default_scrolling_extent = 1.0
+
+# === Tile ===
+[[window_rule]]
+match.app_id = "^(org\\.wezfurlong\\.wezterm)$"
+default_floating = false
+
+[[window_rule]]
+match.app_id = "^(gnome-control-center|pavucontrol|nm-connection-editor)$"
+default_floating = false
+
+# === Float ===
+[[window_rule]]
+match.app_id = "^(org\\.gnome\\.Calculator|gnome-calculator|galculator|blueman-manager|org\\.gnome\\.Nautilus|xdg-desktop-portal|zoom)$"
+default_floating = true
+
+[[window_rule]]
+match.app_id = "^ONLYOFFICE$"
+default_floating = true
+
+[[window_rule]]
+match.app_id = "^steam$"
+default_floating = true
+
+[[window_rule]]
+match.app_id = "^(ai\\.storyteller\\.effectcraft|ai\\.storyteller\\.photocraft)$"
+default_floating = true
+
+# DMS's own windows
+[[window_rule]]
+match.app_id = "^(dev\\.duxlabs\\.shell|com\\.danklinux\\.dms)$"
+default_floating = true
+
+# === Look ===
+[[window_rule]]
+match.app_id = "^(org\\.gnome\\.)"
+corner_radius = 12
+
+# === Steam notifications ===
+[[window_rule]]
+match.app_id = "^(steam)$"
+match.title = "^(notificationtoasts)"
+default_focused = false
+default_pinned = true
+
+# === Games ===
+[[window_rule]]
+match.app_id = "^steam_app_bnet$"
+match.title = "^Battle\\.net$"
+default_floating = true
+
+# Battle.net's untitled Wine helper window goes straight to the minimized windows.
+[[window_rule]]
+match.app_id = "^steam_app_bnet$"
+match.title = "^$"
+default_scratchpad = "minimized"
+
+# WoW floats so new windows on its workspace can't tile it; if it drops out of
+# fullscreen it stays a screen-sized float.
+[[window_rule]]
+match.app_id = "^steam_app_bnet$"
+match.title = "^World of Warcraft$"
+default_floating = true
+default_floating_size = { width = 1.0, height = 1.0 }
+default_position = { x = 0, y = 0, anchor = "center" }
+default_fullscreen = true
+default_output = "DP-1"
+default_workspace = "1"
+
+[[window_rule]]
+match.app_id = "^steam_app_4499200$"
+default_floating = true
+default_fullscreen = true
+
+# === Monitors ===
+[[window_rule]]
+match.app_id = "^dev\\.vencord\\.Vesktop$"
+default_output = "DP-2"
