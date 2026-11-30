@@ -40,6 +40,9 @@ end
 
 if command -q zoxide
     abbr --add -- cd z
+    # zoxide's init copies cd from $__fish_data_dir/functions/cd.fish, which
+    # fish 4 no longer installs (functions are built in). Copy it first.
+    functions --query cd; and functions --copy cd __zoxide_cd_internal
     zoxide init fish | source
 end
 
