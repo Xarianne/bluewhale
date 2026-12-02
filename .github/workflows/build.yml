@@ -1,11 +1,13 @@
 name: bluebuild
 on:
-  schedule:
-    - cron:
-        "00 06 * * *" # build at 06:00 UTC every day
-        # (20 minutes after last ublue images start building)
+  # The nightly build is triggered by cron-job.org at 06:00 UTC through
+  # workflow_dispatch, because GitHub's own schedule kept failing to fire.
+  # schedule:
+  #   - cron:
+  #       "00 06 * * *" # build at 06:00 UTC every day
+  #       # (20 minutes after last ublue images start building)
   pull_request:
-  workflow_dispatch: # allow manually triggering builds
+  workflow_dispatch: # manual builds and the nightly cron-job.org trigger
 concurrency:
   # only run one build at a time
   group: ${{ github.workflow }}-${{ github.ref || github.run_id }}
