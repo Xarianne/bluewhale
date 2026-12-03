@@ -42,13 +42,21 @@ die() { printf 'build.sh: %s\n' "$*" >&2; exit 1; }
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
-# 1. Signed repository index (InRelease), checked against Anthropic's key
-curl -fsSL --retry 2 "$REPO/dists/stable/InRelease" -o "$tmp/InRelease"
+# 1. Signed repository index, checked against Anthropic's key. Like apt, use
+# InRelease (inline signature) if the repository has one, otherwise Release
+# with its detached Release.gpg (all the repository publishes now).
 gpg --dearmor <"$KEY" >"$tmp/key.gpg"
-gpgv --keyring "$tmp/key.gpg" --status-fd 3 --output "$tmp/Release" "$tmp/InRelease" \
-  3>"$tmp/status" 2>/dev/null || die "InRelease signature check failed"
+if curl -fsSL --retry 2 "$REPO/dists/stable/InRelease" -o "$tmp/InRelease" 2>/dev/null; then
+  gpgv --keyring "$tmp/key.gpg" --status-fd 3 --output "$tmp/Release" "$tmp/InRelease" \
+    3>"$tmp/status" 2>/dev/null || die "InRelease signature check failed"
+else
+  curl -fsSL --retry 2 "$REPO/dists/stable/Release" -o "$tmp/Release"
+  curl -fsSL --retry 2 "$REPO/dists/stable/Release.gpg" -o "$tmp/Release.gpg"
+  gpgv --keyring "$tmp/key.gpg" --status-fd 3 "$tmp/Release.gpg" "$tmp/Release" \
+    3>"$tmp/status" 2>/dev/null || die "Release signature check failed"
+fi
 grep -q "^\[GNUPG:\] VALIDSIG $FINGERPRINT " "$tmp/status" \
-  || die "InRelease is not signed by $FINGERPRINT"
+  || die "repository index is not signed by $FINGERPRINT"
 
 # Refuse an expired index, as apt does, so an old signed copy can't hold back updates
 valid_until=$(sed -n 's/^Valid-Until: //p' "$tmp/Release")
