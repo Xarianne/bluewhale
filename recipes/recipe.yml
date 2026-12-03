@@ -64,6 +64,13 @@ modules:
   arch: x86_64
   kargs:
       - amdgpu.ppfeaturemask=0xffffffff # AMD overclocking
+      # Easy Anti-Cheat Linux v2, as listed for Bazzite and Fedora at
+      # https://www.easy.ac/support/articles#linux-setup. It also needs Secure Boot
+      # (distribution keys), the TPM and IOMMU enabled in the firmware.
+      - lockdown=integrity
+      - iommu.passthrough=0
+      - intel_iommu=on # no effect on AMD CPUs; kept as EAC lists it
+      - sysctl.kernel.kexec_load_disabled=1
 
 # Regenerated generically (--no-hostonly) so it includes the tpm2-tss dracut module that
 # LUKS TPM2 auto-unlock needs; the base's initramfs is built host-only in a container
