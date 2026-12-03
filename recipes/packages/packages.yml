@@ -33,26 +33,6 @@ modules:
       - yt-dlp
       - zoxide
 
-# distrobox 1.8.2.5 can't create or clone containers with podman 6.2: it greps
-# `podman info` for "runc", which matches crun's feature list, then builds
-# ":ro:rslave" mounts that podman rejects. Apply upstream's two fixes from 1.8.2.6
-# (89luca89/distrobox PRs 2256 and 2086). Once Fedora ships the fix, this fails the
-# build on purpose: the nightly runs unattended, and a failed run is the only
-# signal that gets emailed. Remove this module then.
-- type: script
-  snippets:
-    - |
-      f=/usr/bin/distrobox-create
-      if grep -q 'info 2> /dev/null | grep -q runc' "$f"; then
-        sed -i "s#info 2> /dev/null | grep -q runc#info --format '{{.Host.OCIRuntime.Name}}' 2> /dev/null | grep -q runc#" "$f"
-        sed -i 's#:ro\${rslave}#:ro,rslave#' "$f"
-        grep -q 'OCIRuntime.Name' "$f" && grep -q ':ro,rslave' "$f" || { echo "distrobox-create patch failed" >&2; exit 1; }
-        echo "Patched distrobox-create runc detection and ro mounts"
-      else
-        echo "distrobox-create is already fixed upstream: delete this patch module from recipes/packages/packages.yml" >&2
-        exit 1
-      fi
-
 - type: dnf
   repos:
     cleanup: true
