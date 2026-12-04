@@ -8,7 +8,8 @@ How to edit and curate this repo.
   [`.github/workflows/build.yml`](../.github/workflows/build.yml), on the
   triggers set there. `Containerfile` is generated during the build (gitignored)
   — don't hand-edit it.
-- Validate locally with `bluebuild validate`.
+- Validate locally with `scripts/check-structure` (runs `bluebuild validate` plus
+  the repo structure and doc checks; pass `--staged` to check staged changes).
 
 ## Recipe conventions
 

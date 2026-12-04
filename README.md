@@ -2,52 +2,39 @@
 
 A personal custom [BlueBuild](https://blue-build.org/) Fedora Atomic image for someone who likes to tinker and experiment. Not intended for distribution.
 
-See the [BlueBuild docs](https://blue-build.org/how-to/setup/) for quick setup instructions for setting up your own repository based on their template.
-
 ## Installation
-
-> [!WARNING]  
-> [This is an experimental feature](https://www.fedoraproject.org/wiki/Changes/OstreeNativeContainerStable), try at your own discretion.
 
 To rebase an existing atomic Fedora installation to the latest build:
 
-- First rebase to the unsigned image, to get the proper signing keys and policies installed:
-  ```
-  sudo bootc switch ghcr.io/xarianne/bluewhale-hyprland:latest
-  ```
-- Reboot to complete the rebase:
-  ```
-  systemctl reboot
-  ```
-- Then rebase to the signed image, like so:
-  ```
-  sudo bootc switch --enforce-container-sigpolicy ghcr.io/xarianne/bluewhale-hyprland:latest
-  ```
-- Reboot again to complete the installation
-  ```
-  systemctl reboot
-  ```
+1. Rebase to the unsigned image first (to install the signing keys and policy), then reboot:
+   ```bash
+   sudo bootc switch ghcr.io/xarianne/bluewhale-hyprland:latest
+   systemctl reboot
+   ```
+2. Rebase to the signed image, then reboot again:
+   ```bash
+   sudo bootc switch --enforce-container-sigpolicy ghcr.io/xarianne/bluewhale-hyprland:latest
+   systemctl reboot
+   ```
 
-The `latest` tag will automatically point to the latest build. That build will still always use the Fedora version specified in `recipe.yml`, so you won't get accidentally updated to the next major version.
+The `latest` tag automatically points to the latest build for the Fedora version set in `recipe.yml`, so it won't unexpectedly upgrade you to the next major release.
 
 ## ISO
 
-If build on Fedora Atomic, you can generate an offline ISO with the instructions available [here](https://blue-build.org/how-to/generate-iso/#_top). 
-
-On Bluewhale, build one with:
+Build an install ISO with:
 
 ```bash
 just build-iso
 ```
 
+See [docs/iso.md](docs/iso.md) for how it works and what to check before building.
+
 ## Verification
 
-These images are signed with [Sigstore](https://www.sigstore.dev/)'s [cosign](https://github.com/sigstore/cosign). You can verify the signature by downloading the `cosign.pub` file from this repo and running the following command:
+Images are signed with [Sigstore](https://www.sigstore.dev/)'s [cosign](https://github.com/sigstore/cosign). Verify using `cosign.pub` from this repo:
 
 ```bash
 cosign verify --key cosign.pub ghcr.io/xarianne/bluewhale-hyprland
 ```
 
-More docs inside the docs folder.
-
-To edit this repo, follow [the building conventions](docs/building-conventions.md).
+More docs live in `docs/`; to edit this repo, follow [docs/building-conventions.md](docs/building-conventions.md).

@@ -4,7 +4,7 @@ Anthropic ships Claude Desktop for Linux only as a `.deb`, so the image build re
 
 ## How it works
 - The local module [`modules/claude-desktop`](../modules/claude-desktop/claude-desktop.sh) installs the build tools the image lacks, runs `build.sh`, installs the RPM and removes those tools again. Claude Desktop updates whenever the image is built.
-- `build.sh` checks Anthropic's signed apt index against `claude-desktop-archive-keyring.asc` (key `31DD DE24 DDFA B679 F42D 7BD2 BAA9 29FF 1A7E CACE`), then checks the package list and `.deb` hashes, then builds the RPM with `claude-desktop.spec`. It installs nothing. `--uncompressed` skips payload compression for an RPM that is installed right away. Outside the image build it also runs on its own (`./build.sh --latest` prints the newest verified version; `./build.sh --out DIR` builds), using a Fedora container via podman if `rpmbuild` is missing.
+- `build.sh` verifies Anthropic's signed apt index against `claude-desktop-archive-keyring.asc`, checks the package list and `.deb` hashes, and builds the RPM with `claude-desktop.spec` without installing it. It can also be run standalone (see the header of [`build.sh`](../modules/claude-desktop/build.sh) for flags and key fingerprint).
 - The spec unpacks the `.deb` into `/usr/lib/claude-desktop` unchanged, keeps `chrome-sandbox` setuid, skips stripping and dependency scanning, and maps the dependencies to Fedora names. Its one addition is the `/usr/bin/claude-desktop` wrapper (keyring, below).
 - A local module, not a package registry: the image build already runs as root.
 

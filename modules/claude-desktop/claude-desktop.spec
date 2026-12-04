@@ -102,13 +102,8 @@ if [ -x $res/bin/ccd ]; then
   ln -s ../lib/claude-desktop/resources/bin/ccd %{buildroot}%{_bindir}/ccd
 fi
 
-# The one local change: /usr/bin/claude-desktop is a wrapper, not the .deb's
-# symlink. Chromium picks its secret store from XDG_CURRENT_DESKTOP, and
-# Hyprland counts as "other" and gets unencrypted basic_text ("No system
-# keyring is available", sign-in not saved). Asking for gnome-libsecret makes
-# it use the Secret Service instead, whichever daemon provides it (oo7,
-# or KWallet's ksecretd). The app's own desktop
-# entry and its actions run "claude-desktop", so they come through here.
+# The one local change: wrap /usr/bin/claude-desktop so Chromium uses the
+# Secret Service on Hyprland instead of unencrypted basic_text (see docs/claude-desktop.md).
 rm -f %{buildroot}%{_bindir}/claude-desktop
 cat > %{buildroot}%{_bindir}/claude-desktop <<'EOF'
 #!/bin/sh

@@ -1,8 +1,5 @@
 # Install ISO
 
-Why install ISOs are built with `build-iso.sh` and not BlueBuild's
-`bluebuild generate-iso`, and what to check before building one.
-
 ## Why not `bluebuild generate-iso`
 
 - **Kinoite and Silverblue installers have no user screen.** They leave
@@ -22,10 +19,9 @@ the layout it sets up. Both files live in
 
 ## Not chosen: creating the user at first boot
 
-Creating the user at first boot with `systemd-homed-firstboot.service` would
-let the default Kinoite installer work. It was tested and worked, but homed
-accounts add complications to creating and managing users that aren't worth
-taking on.
+`systemd-homed-firstboot.service` was tested and worked with the Kinoite
+installer, but homed accounts add user-management complications that aren't
+worth taking on.
 
 ## Before building
 

@@ -13,15 +13,14 @@ BlueBuild's own recipes (`00-default.just`) and `60-custom.just`.
 
 ## Two ways to run them
 
-- `just <recipe>` — only this repo's recipes. It works because `~/justfile`
-  imports `60-custom.just`. At each login, `user-tmpfiles.d/justfile.conf`
-  links `~/justfile` to `/usr/share/bluewhale/justfile`, for new users and for
-  ones who rebased onto the image alike. If `~/justfile` already exists, it is
-  left alone.
+- `just <recipe>` — only this repo's recipes. Works because `~/justfile`
+  imports `60-custom.just`: at each login, `user-tmpfiles.d/justfile.conf`
+  links `~/justfile` to `/usr/share/bluewhale/justfile` (for fresh installs and
+  rebases alike) without overwriting an existing `~/justfile`.
 
-  `just` looks for a justfile in the current directory and then its parents,
-  so this works anywhere under `~`, but not from outside the home folder
-  (e.g. `/etc` or `/tmp`). A directory with its own justfile takes precedence.
+  Because `just` searches the current directory and its parents, this works
+  anywhere under `~` (unless a subdirectory has its own justfile), not outside
+  the home folder (e.g. `/etc` or `/tmp`).
 - `blujust <recipe>` — this repo's recipes plus BlueBuild's defaults. Works
   from any directory.
 
