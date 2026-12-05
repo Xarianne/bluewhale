@@ -62,6 +62,11 @@ hl.config({
 		disable_splash_rendering = true,
 		allow_session_lock_restore = true,
 	},
+	binds = {
+		-- While a fullscreen window is focused, SUPER+arrow otherwise only seeks
+		-- other monitors; keep it seeking windows so the scrolling tape follows.
+		movefocus_cycles_fullscreen = true,
+	},
 	dwindle = {
 		preserve_split = true,
 	},
@@ -98,6 +103,13 @@ hl.window_rule({
 	float = true,
 })
 hl.window_rule({ match = { class = "^(zoom)$" }, float = true })
+-- Cinny restores fullscreen/maximized on launch; either pins the scrolling layout
+-- to it and hides the other columns. SUPER+SHIFT+F still fullscreens it; only
+-- the app's own requests are ignored.
+hl.window_rule({
+	match = { class = "^([Cc]inny|in\\.cinny\\..*)$" },
+	suppress_event = "maximize fullscreen",
+})
 -- WoW floats so new windows on its workspace can't tile it; if it drops out of
 -- fullscreen it stays a screen-sized float (DMS rule adds fullscreen + DP-1/ws 1)
 hl.window_rule({
